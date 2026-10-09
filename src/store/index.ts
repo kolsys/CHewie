@@ -13,7 +13,7 @@ import {
 } from "@/types/common";
 import { createClient } from "@clickhouse/client-web";
 import { parseCustomParams } from "@/lib/connectionParams";
-import { isCreateOrInsert, isExplain } from "@/helpers/sqlUtils";
+import { parseQueryResponse } from "@/lib/queryResponse";
 import { OverflowMode } from "@clickhouse/client-common/dist/settings";
 import { toast } from "sonner";
 import { appQueries } from "@/features/workspace/editor/appQueries";
@@ -457,8 +457,7 @@ const useAppStore = create<AppState>()(
         },
 
         /**
-         * Runs a SQL query. If a tabId is provided, it updates the tab state.
-         * Supports both query and command operations.
+         * Runs a SQL statement of any kind. If a tabId is provided, it updates the tab state.
          */
         runQuery: async (query: string, tabId?: string) => {
           const { clickHouseClient } = get();
@@ -475,55 +474,14 @@ const useAppStore = create<AppState>()(
             }));
           }
           try {
-            const trimmedQuery = query.trim();
-
-            if (isCreateOrInsert(trimmedQuery)) {
-              await clickHouseClient.command({ query: trimmedQuery });
-              const result: QueryResult = {
-                meta: [],
-                data: [],
-                statistics: { elapsed: 0, rows_read: 0, bytes_read: 0 },
-                rows: 0,
-                error: null,
-              };
-              if (tabId)
-                await get().updateTab(tabId, {
-                  result,
-                  isLoading: false,
-                  error: null,
-                });
-              return result;
-            }
-
-            let jsonResult: any;
-            if (isExplain(trimmedQuery)) {
-              // query() appends "FORMAT JSON" to the SQL text, but EXPLAIN AST
-              // parses its inner statement together with that FORMAT clause,
-              // so ClickHouse replies with plain text. Request JSON via
-              // default_format instead of a FORMAT suffix.
-              const result = await clickHouseClient.exec({
-                query: trimmedQuery.replace(/;\s*$/, ""),
-                clickhouse_settings: { default_format: "JSON" },
-              });
-              jsonResult = await new Response(result.stream as any).json();
-            } else {
-              const result = await clickHouseClient.query({
-                query: trimmedQuery,
-              });
-              jsonResult = await result.json();
-            }
-            const processedResult: QueryResult = {
-              meta: jsonResult.meta || [],
-              data: jsonResult.data || [],
-              statistics: jsonResult.statistics || {
-                elapsed: 0,
-                rows_read: 0,
-                bytes_read: 0,
-              },
-              rows: jsonResult.rows || 0,
-              totals: jsonResult.totals || undefined,
-              error: null,
-            };
+            // default_format instead of query()'s "FORMAT JSON" suffix: ClickHouse drops the
+            // suffix for ON CLUSTER DDL and EXPLAIN AST, and it is a syntax error after INSERT ... VALUES.
+            const result = await clickHouseClient.exec({
+              query,
+              clickhouse_settings: { default_format: "JSON" },
+            });
+            const body = await new Response(result.stream as any).text();
+            const processedResult = parseQueryResponse(body, result.response_headers);
             if (tabId)
               await get().updateTab(tabId, {
                 result: processedResult,
