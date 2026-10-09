@@ -46,6 +46,8 @@ interface Tab {
   isDirty?: boolean;
   // Columns picked for the result's Chart tab (persisted with the tab)
   chart?: ChartConfig;
+  // Set when the last run statement was an EXPLAIN; drives the tree view of its result
+  explain?: import("@/features/workspace/explain/explainModel").ExplainInfo;
 }
 
 export interface SavedQuery {

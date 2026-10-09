@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { Loader2, FileX2 } from "lucide-react";
+import { Loader2, FileX2, ListTree, Table2 } from "lucide-react";
 import { AgGridReact } from "ag-grid-react";
 import { ColDef } from "ag-grid-community";
 import {
@@ -34,6 +34,13 @@ import ChartColumnHeader, {
 import ResultChart from "@/features/workspace/chart/ResultChart";
 import { ChartConfig, effectiveColumns } from "@/features/workspace/chart/chartModel";
 import { syncTabChartWithResult } from "@/features/workspace/chart/tabChart";
+import ExplainView from "@/features/workspace/explain/ExplainView";
+import {
+  detectExplain,
+  explainLines,
+  isExplainResult,
+} from "@/features/workspace/explain/explainModel";
+import { cn } from "@/lib/utils";
 
 // Store
 import useAppStore from "@/store";
@@ -80,6 +87,8 @@ const SqlTab: React.FC<SqlTabProps> = ({ tabId }) => {
 
   const [columnDefs, setColumnDefs] = useState<ColDef<IRow>[]>([]);
   const [rowData, setRowData] = useState<IRow[]>([]);
+  // How an EXPLAIN result is shown in the Results tab
+  const [resultView, setResultView] = useState<"tree" | "table">("tree");
 
   // Detect schema-changing queries to refresh database explorer
   const isSchemaModifyingQuery = (query: string): boolean => {
@@ -108,6 +117,7 @@ const SqlTab: React.FC<SqlTabProps> = ({ tabId }) => {
     async (query: string) => {
       try {
         const shouldRefresh = isSchemaModifyingQuery(query);
+        await updateTab(tabId, { explain: detectExplain(query) ?? undefined });
         const result = await runQuery(query, tabId);
 
         if (!result.error) {
@@ -130,8 +140,14 @@ const SqlTab: React.FC<SqlTabProps> = ({ tabId }) => {
         );
       }
     },
-    [runQuery, tabId, fetchDatabaseInfo]
+    [runQuery, tabId, fetchDatabaseInfo, updateTab]
   );
+
+  const explainInfo = tab?.explain;
+  const showExplain =
+    !!explainInfo &&
+    tab?.result?.data?.length > 0 &&
+    isExplainResult(tab?.result?.meta ?? []);
 
   // Process result data into grid-compatible format
   useMemo(() => {
@@ -211,6 +227,9 @@ const SqlTab: React.FC<SqlTabProps> = ({ tabId }) => {
   );
 
   const renderResultsTab = () => {
+    if (explainInfo && showExplain && resultView === "tree") {
+      return <ExplainView lines={explainLines(tab?.result?.data ?? [])} info={explainInfo} />;
+    }
     if (!columnDefs.length || !rowData.length) {
       return tab?.result?.statistics ? (
         <EmptyQueryResult statistics={tab.result.statistics} />
@@ -327,6 +346,31 @@ const SqlTab: React.FC<SqlTabProps> = ({ tabId }) => {
                 ({chartColumnCount} {chartColumnCount === 1 ? "column" : "columns"})
               </span>
             </TabsTrigger>
+          )}
+          {showExplain && (
+            <div
+              className="ml-auto flex items-center gap-0.5 rounded-md border p-0.5 text-xs"
+              role="group"
+              aria-label="Explain view"
+            >
+              {(["tree", "table"] as const).map((view) => (
+                <button
+                  key={view}
+                  type="button"
+                  aria-pressed={resultView === view}
+                  onClick={() => setResultView(view)}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-sm px-2 py-0.5",
+                    resultView === view
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {view === "tree" ? <ListTree size={13} /> : <Table2 size={13} />}
+                  {view === "tree" ? "Tree" : "Table"}
+                </button>
+              ))}
+            </div>
           )}
         </TabsList>
         <div className="flex-1 min-h-0">

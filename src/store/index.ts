@@ -14,6 +14,7 @@ import {
 import { createClient } from "@clickhouse/client-web";
 import { parseCustomParams } from "@/lib/connectionParams";
 import { parseQueryResponse } from "@/lib/queryResponse";
+import { explainSettingsFor } from "@/features/workspace/explain/explainModel";
 import { OverflowMode } from "@clickhouse/client-common/dist/settings";
 import { toast } from "sonner";
 import { appQueries } from "@/features/workspace/editor/appQueries";
@@ -478,7 +479,10 @@ const useAppStore = create<AppState>()(
             // suffix for ON CLUSTER DDL and EXPLAIN AST, and it is a syntax error after INSERT ... VALUES.
             const result = await clickHouseClient.exec({
               query,
-              clickhouse_settings: { default_format: "JSON" },
+              clickhouse_settings: {
+                default_format: "JSON",
+                ...explainSettingsFor(query, get().version),
+              },
             });
             const body = await new Response(result.stream as any).text();
             const processedResult = parseQueryResponse(body, result.response_headers);
@@ -1168,6 +1172,7 @@ const useAppStore = create<AppState>()(
           ...t,
           // Avoid persisting heavy query results to keep storage small
           result: undefined,
+          explain: undefined,
           isLoading: false,
           error: null,
         })),
