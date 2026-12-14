@@ -147,6 +147,7 @@ const getAdaptiveTimeGroupExpr = (timeRange: TimeRange): string => {
 /**
  * $__timeGrid(table): bucket grid over the range, starting at the oldest row of `table`
  * so periods already dropped by the log's TTL aren't drawn as zeros. Reads in sort-key order.
+ * Keeps at least the last two buckets: a single point gives the chart no x-range.
  */
 const expandTimeGrid = (query: string): string =>
   query.replace(
@@ -154,7 +155,9 @@ const expandTimeGrid = (query: string): string =>
     (_, table: string) =>
       `SELECT toStartOfInterval(toDateTime($__unixEpochFrom + number * $__bucketSec), INTERVAL $__bucketSec SECOND) AS bucket ` +
       `FROM numbers(toUInt64((($__unixEpochTo - $__unixEpochFrom) / $__bucketSec) + 1)) ` +
-      `WHERE bucket >= (SELECT toStartOfInterval(event_time, INTERVAL $__bucketSec SECOND) FROM ${table} ORDER BY event_date, event_time LIMIT 1)`
+      `WHERE bucket >= least(` +
+      `(SELECT toStartOfInterval(event_time, INTERVAL $__bucketSec SECOND) FROM ${table} ORDER BY event_date, event_time LIMIT 1), ` +
+      `toStartOfInterval(toDateTime($__unixEpochTo), INTERVAL $__bucketSec SECOND) - INTERVAL $__bucketSec SECOND)`
   );
 
 /**
