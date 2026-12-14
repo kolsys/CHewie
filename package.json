@@ -5,7 +5,7 @@
     "name": "kolsys",
     "url": "https://github.com/kolsys"
   },
-  "version": "1.5",
+  "version": "1.6",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
