@@ -1,12 +1,10 @@
-import { useCallback, useState, useMemo, useEffect } from "react";
+import { useCallback, useMemo, useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   X,
   Plus,
   Home,
-  GripVertical,
   Info,
   Terminal,
   XSquareIcon,
@@ -16,7 +14,6 @@ import {
 import {
   DndContext,
   closestCenter,
-  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
@@ -24,7 +21,6 @@ import {
 } from "@dnd-kit/core";
 import {
   SortableContext,
-  sortableKeyboardCoordinates,
   useSortable,
   horizontalListSortingStrategy,
 } from "@dnd-kit/sortable";
@@ -46,6 +42,7 @@ import { hashHost } from "@/lib/hostHash";
 import { cn } from "@/lib/utils";
 import { TopBarPortal } from "@/components/common/TopBar";
 import { pillClass, pillTrackClass } from "@/components/common/PillTabs";
+import FadeScroller from "@/components/common/FadeScroller";
 
 interface Tab {
   id: string;
@@ -62,10 +59,11 @@ interface SortableTabProps {
 }
 
 function SortableTab({ tab, isActive, onActivate }: SortableTabProps) {
-  const { attributes, listeners, setNodeRef, transform, transition } =
-    useSortable({ id: tab.id });
+  const { listeners, setNodeRef, transform, transition } = useSortable({
+    id: tab.id,
+    disabled: tab.id === "home",
+  });
   const { removeTab, duplicateTab } = useAppStore();
-  const [isHovering, setIsHovering] = useState(false);
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -77,8 +75,7 @@ function SortableTab({ tab, isActive, onActivate }: SortableTabProps) {
       ref={setNodeRef}
       style={style}
       className={`flex items-stretch ${isActive ? "z-10" : "z-0"}`}
-      onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
+      {...listeners}
       onAuxClick={(e) => {
         if (e.button === 1) {
           // Only handle middle mouse button
@@ -91,14 +88,9 @@ function SortableTab({ tab, isActive, onActivate }: SortableTabProps) {
         <ContextMenuTrigger asChild>
           <TabsTrigger
             value={tab.id}
-            className={cn(pillClass(isActive), "h-full py-0 data-[state=active]:shadow-none")}
+            className={cn(pillClass(isActive), "group h-full py-0 data-[state=active]:shadow-none")}
             onClick={onActivate}
           >
-            {isActive && isHovering && tab.type !== "home" && (
-              <div {...attributes} {...listeners} className="cursor-move px-1">
-                <GripVertical className="cursor-move p-0" size={12} />
-              </div>
-            )}
             {tab.type === "home" && (
               <Home width={16} className="min-w-4" />
             )}
@@ -114,10 +106,13 @@ function SortableTab({ tab, isActive, onActivate }: SortableTabProps) {
 
             <span className="max-w-40 truncate">{tab.title}</span>
 
-            {tab.id !== "home" && (isActive || isHovering) && (
+            {tab.id !== "home" && (
               <span
                 aria-label="Close tab"
-                className="-mr-1 cursor-pointer rounded p-0.5 hover:bg-secondary"
+                className={cn(
+                  "-mr-1 cursor-pointer rounded p-0.5 hover:bg-secondary",
+                  !isActive && "opacity-0 group-hover:opacity-100"
+                )}
                 onClick={(e) => {
                   e.stopPropagation();
                   removeTab(tab.id);
@@ -170,11 +165,9 @@ function WorkspaceTabs() {
     setExplorerRevealPath,
   } = useAppStore();
 
+  // Drag the whole tab once it moves a few px, so a plain click still activates it.
   const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
   );
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -274,7 +267,7 @@ function WorkspaceTabs() {
       >
         <TopBarPortal>
           <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
-            <ScrollArea className="min-w-0">
+            <FadeScroller className="min-w-0" activeKey={activeTab}>
               <ContextMenu>
                 <ContextMenuTrigger>
                   <DndContext
@@ -286,7 +279,7 @@ function WorkspaceTabs() {
                       items={sortedTabs.map((tab) => tab.id)}
                       strategy={horizontalListSortingStrategy}
                     >
-                      <TabsList className={cn(pillTrackClass, "w-max justify-start p-0")}>
+                      <TabsList className={cn(pillTrackClass, "justify-start p-0")}>
                         {sortedTabs.map((tab) => (
                           <SortableTab
                             key={tab.id}
@@ -316,8 +309,7 @@ function WorkspaceTabs() {
                   </ContextMenuItem>
                 </ContextMenuContent>
               </ContextMenu>
-              <ScrollBar orientation="horizontal" />
-            </ScrollArea>
+            </FadeScroller>
             <Button
               variant="ghost"
               size="icon"

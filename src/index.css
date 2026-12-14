@@ -378,11 +378,25 @@
   overscroll-behavior-x: none;
 }
 
-/* Active pill: 1px violet→orange ring over a faintly tinted fill (tabs, menus, filters). */
+/* Pills (tabs, menus, filters): hover gets the active fill, active adds a 1px violet→orange ring. */
+.pill:hover,
 .pill-active {
+  background:
+    linear-gradient(120deg, rgb(167 139 250 / 0.14), rgb(251 146 60 / 0.14)) padding-box,
+    linear-gradient(hsl(var(--pill-active)), hsl(var(--pill-active))) padding-box;
+}
+.pill-active,
+.pill-active:hover {
   border-color: transparent;
   background:
     linear-gradient(120deg, rgb(167 139 250 / 0.14), rgb(251 146 60 / 0.14)) padding-box,
     linear-gradient(hsl(var(--pill-active)), hsl(var(--pill-active))) padding-box,
     linear-gradient(120deg, #a78bfa, #fb923c) border-box;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

@@ -1,5 +1,6 @@
 import { ElementType, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import FadeScroller from "./FadeScroller";
 
 export interface PillOption<T extends string> {
   value: T;
@@ -10,11 +11,12 @@ export interface PillOption<T extends string> {
 
 /** Track of full-height pills; the active one gets the gradient ring (.pill-active). */
 export const pillTrackClass =
-  "flex h-9 items-stretch gap-0.5 rounded-[9px] bg-[hsl(var(--pill-track))]";
+  "flex h-9 w-max items-stretch gap-0.5 rounded-[9px] bg-[hsl(var(--pill-track))]";
 
 export const pillClass = (active: boolean) =>
   cn(
-    "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[9px] border border-transparent px-3 text-[13px] transition-colors",
+    // No transitions: the ring and fill are gradients, which snap anyway and looked like a blink.
+    "pill flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[9px] border border-transparent px-3 text-[13px] transition-none",
     active
       ? "pill-active font-semibold text-foreground"
       : "font-medium text-muted-foreground hover:text-foreground"
@@ -36,24 +38,26 @@ export default function PillTabs<T extends string>({
   className,
 }: PillTabsProps<T>) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className={cn(pillTrackClass, "overflow-x-auto", className)}>
-      {options.map((o) => {
-        const active = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            title={o.title}
-            onClick={() => onChange(o.value)}
-            className={pillClass(active)}
-          >
-            {o.icon && <o.icon className="h-4 w-4" />}
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
+    <FadeScroller className={cn("min-w-0", className)} activeKey={value}>
+      <div role="tablist" aria-label={ariaLabel} className={pillTrackClass}>
+        {options.map((o) => {
+          const active = o.value === value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              title={o.title}
+              onClick={() => onChange(o.value)}
+              className={pillClass(active)}
+            >
+              {o.icon && <o.icon className="h-4 w-4" />}
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </FadeScroller>
   );
 }
