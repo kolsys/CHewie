@@ -60,6 +60,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import useAppStore from "@/store";
+import PageTitle from "@/components/common/PageTitle";
 import { reinitializeMonacoClient } from "@/features/workspace/editor/monacoConfig";
 import {
   Credential,
@@ -416,6 +417,7 @@ export default function SettingsPage() {
   return (
     <TooltipProvider>
       <div className="h-full w-full overflow-y-auto">
+        <PageTitle title="Settings" className="sticky top-0 z-10 bg-background" />
         <div className="max-w-2xl mx-auto py-8">
           <div className="space-y-8">
             {shareLinkConnectionNotFound && (
