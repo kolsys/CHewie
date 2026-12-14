@@ -1,14 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import React, { useState, useEffect } from "react";
+import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import useAppStore from "@/store";
 import {
@@ -50,6 +42,10 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import PageTitle from "@/components/common/PageTitle";
+import PillTabs from "@/components/common/PillTabs";
+import { TopBarPortal } from "@/components/common/TopBar";
+import { cn } from "@/lib/utils";
 
 const escapeSqlLiteral = (value: string) => value.replace(/'/g, "''");
 
@@ -287,17 +283,40 @@ const formatCellValue = (value: any): string => {
   return String(value);
 };
 
-const LogTypeBadge: React.FC<{ type: string }> = ({ type }) => {
-  const upper = type.toUpperCase();
-  let variant: "destructive" | "warning" | "secondary" | "outline" | "default" = "secondary";
-  if (/(ERROR|FATAL|EXCEPTION)/.test(upper)) variant = "destructive";
-  else if (/WARN/.test(upper)) variant = "warning";
-  else if (/(DEBUG|TRACE)/.test(upper)) variant = "outline";
+type LogTone = "error" | "warn" | "ok" | "muted";
 
-  return (
-    <Badge variant={variant as any} className="">{type}</Badge>
-  );
+const logTone = (type: string): LogTone => {
+  const upper = type.toUpperCase();
+  if (/(ERROR|FATAL|EXCEPTION)/.test(upper)) return "error";
+  if (/WARN/.test(upper)) return "warn";
+  if (/(FINISH|INFORMATION)/.test(upper)) return "ok";
+  return "muted";
 };
+
+const LOG_TONE_BADGE: Record<LogTone, string> = {
+  error: "bg-red-500/15 text-red-600 dark:text-red-400",
+  warn: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  ok: "bg-green-500/15 text-green-700 dark:text-green-400",
+  muted: "bg-secondary text-muted-foreground",
+};
+
+const LOG_TONE_DOT: Record<LogTone, string> = {
+  error: "bg-red-500",
+  warn: "bg-amber-500",
+  ok: "bg-green-500",
+  muted: "bg-muted-foreground",
+};
+
+const LogTypeBadge: React.FC<{ type: string }> = ({ type }) => (
+  <span
+    className={cn(
+      "inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold",
+      LOG_TONE_BADGE[logTone(type)]
+    )}
+  >
+    {type}
+  </span>
+);
 
 const LogDetailView: React.FC<{ log: LogEntry | null }> = ({ log }) => {
   const [copied, setCopied] = useState(false);
@@ -442,8 +461,6 @@ const LogsPage: React.FC = () => {
   const [selectedLog, setSelectedLog] = useState<LogEntry | null>(null);
   const [selectedRow, setSelectedRow] = useState<Record<string, any> | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [scrollAreaHeight, setScrollAreaHeight] = useState("500px");
   const [autoRefresh, setAutoRefresh] = useState<number | null>(null);
 
   // Filters
@@ -535,20 +552,6 @@ const LogsPage: React.FC = () => {
     fromDate.setHours(fromDate.getHours() - hoursToSubtract);
     return { fromDate: fromDate.toISOString(), toDate: now.toISOString() };
   };
-
-  useEffect(() => {
-    const calculateHeight = () => {
-      if (scrollContainerRef.current) {
-        const rect = scrollContainerRef.current.getBoundingClientRect();
-        const windowHeight = window.innerHeight;
-        const availableHeight = windowHeight - rect.top - 150;
-        setScrollAreaHeight(`${Math.max(300, availableHeight)}px`);
-      }
-    };
-    calculateHeight();
-    window.addEventListener("resize", calculateHeight);
-    return () => window.removeEventListener("resize", calculateHeight);
-  }, []);
 
   const handleLogClick = (log: LogEntry) => {
     setSelectedLog(log);
@@ -706,21 +709,38 @@ const LogsPage: React.FC = () => {
   const rowCount = knownConfig ? logs.length : genericRows.length;
 
   return (
-    <div className="container mx-auto py-6 h-full flex flex-col">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Logs</h1>
-          <p className="text-muted-foreground">
-            Browse ClickHouse system log tables
-          </p>
-        </div>
-        <div className="flex gap-2 items-center">
+    <div className="flex h-full w-full min-w-0 flex-col">
+      <TopBarPortal>
+        <div className="ml-auto flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={downloadLogs}
+            disabled={isLoading || rowCount === 0}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Export
+          </Button>
+          {hasTimeFilter && (
+            <Select value={timeRange} onValueChange={setTimeRange}>
+              <SelectTrigger className="h-9 w-40" aria-label="Time range">
+                <ClockIcon className="mr-2 h-4 w-4" />
+                <SelectValue placeholder="Time range" />
+              </SelectTrigger>
+              <SelectContent>
+                {timeRangeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <Select
             value={autoRefresh?.toString() || "null"}
             onValueChange={(value) => setAutoRefresh(value === "null" ? null : Number(value))}
           >
-            <SelectTrigger className="w-36">
-              <ClockIcon className="mr-2 h-4 w-4" />
+            <SelectTrigger className="h-9 w-36" aria-label="Auto-refresh">
               <SelectValue placeholder="Auto-refresh" />
             </SelectTrigger>
             <SelectContent>
@@ -731,152 +751,100 @@ const LogsPage: React.FC = () => {
               ))}
             </SelectContent>
           </Select>
-
-          <Button variant="outline" size="sm" onClick={fetchLogs} disabled={isLoading}>
-            <RefreshCcw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={downloadLogs}
-            disabled={isLoading || rowCount === 0}
-          >
-            <Download className="h-4 w-4 mr-2" />
-            Export
+          <Button variant="outline" size="sm" aria-label="Refresh" onClick={fetchLogs} disabled={isLoading}>
+            <RefreshCcw className={cn("h-4 w-4", isLoading && "animate-spin")} />
           </Button>
         </div>
-      </div>
+      </TopBarPortal>
+
+      <PageTitle title="Logs">
+        <Select value={selectedTable} onValueChange={setSelectedTable}>
+          <SelectTrigger className="h-9 w-48 shrink-0" aria-label="Log source">
+            <DatabaseIcon className="mr-2 h-4 w-4" />
+            <SelectValue placeholder={isDiscovering ? "Discovering…" : "Select table"} />
+          </SelectTrigger>
+          <SelectContent>
+            {availableTables.map((t) => (
+              <SelectItem key={t.name} value={t.name}>
+                {KNOWN_LOG_TABLES[t.name]?.label || humanizeTableName(t.name)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {knownConfig && knownConfig.typeOptions.length > 0 && (
+          <PillTabs
+            ariaLabel="Log type"
+            className="min-w-0"
+            value={logType}
+            onChange={setLogType}
+            options={[
+              { value: "all", label: "All" },
+              ...knownConfig.typeOptions.map((option) => ({
+                value: option,
+                label: (
+                  <>
+                    <span className={cn("h-1.5 w-1.5 rounded-full", LOG_TONE_DOT[logTone(option)])} />
+                    {option}
+                  </>
+                ),
+              })),
+            ]}
+          />
+        )}
+
+        <div className="relative min-w-40 max-w-sm flex-1">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search message or component..."
+            aria-label="Search"
+            className="h-9 pl-9"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          {searchTerm && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Clear search"
+              className="absolute right-0.5 top-0.5 h-8 w-8 opacity-70 hover:opacity-100"
+              onClick={() => setSearchTerm("")}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      </PageTitle>
 
       {error && (
-        <Alert variant="destructive" className="mb-4">
+        <Alert variant="destructive" className="m-4 mb-0 w-auto">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
-      <Card className="flex-shrink-0 mb-4">
-        <CardHeader className="pb-3">
-          <CardTitle>Filters</CardTitle>
-          <CardDescription>
-            Choose a log table, then filter by time range, type, and search terms
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="log-source">Log Source</Label>
-              <Select value={selectedTable} onValueChange={setSelectedTable}>
-                <SelectTrigger id="log-source">
-                  <DatabaseIcon className="mr-2 h-4 w-4" />
-                  <SelectValue placeholder={isDiscovering ? "Discovering…" : "Select table"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableTables.map((t) => (
-                    <SelectItem key={t.name} value={t.name}>
-                      {KNOWN_LOG_TABLES[t.name]?.label || humanizeTableName(t.name)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2 col-span-1 md:col-span-2">
-              <Label htmlFor="search">Search</Label>
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="search"
-                  placeholder="Search message or component..."
-                  className="pl-9"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-                {searchTerm && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="absolute right-1 top-1 h-8 w-8 opacity-70 hover:opacity-100"
-                    onClick={() => setSearchTerm("")}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {knownConfig && knownConfig.typeOptions.length > 0 && (
-              <div className="space-y-2">
-                <Label htmlFor="log-type">Log Type</Label>
-                <Select value={logType} onValueChange={setLogType}>
-                  <SelectTrigger id="log-type">
-                    <SelectValue placeholder="Select log type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Types</SelectItem>
-                    {knownConfig.typeOptions.map((option) => (
-                      <SelectItem key={option} value={option}>
-                        {option}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+      <div className="min-h-0 flex-1">
+        {selectedTable ? (
+          <ScrollArea className="h-full">
+            {knownConfig ? (
+              <LogTable logs={logs} isLoading={isLoading} onLogClick={handleLogClick} />
+            ) : (
+              <GenericRowsTable
+                columns={genericColumns}
+                rows={genericRows}
+                isLoading={isLoading}
+                onRowClick={handleRowClick}
+              />
             )}
-
-            {hasTimeFilter && (
-              <div className="space-y-2">
-                <Label htmlFor="time-range">Time Range</Label>
-                <Select value={timeRange} onValueChange={setTimeRange}>
-                  <SelectTrigger id="time-range">
-                    <SelectValue placeholder="Select time range" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {timeRangeOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="flex-1 flex flex-col min-h-0" ref={scrollContainerRef}>
-        <Card className="flex-1 flex flex-col">
-          <CardHeader className="pb-3 flex-shrink-0">
-            <CardTitle>
-              {knownConfig?.label ||
-                (selectedTable ? humanizeTableName(selectedTable) : "Logs")}
-            </CardTitle>
-            <CardDescription>
-              {knownConfig?.description ||
-                (selectedTable
-                  ? `Raw rows from system.${selectedTable}`
-                  : isDiscovering
-                  ? "Discovering available log tables…"
-                  : "No system.*_log tables found on this server")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0 flex-1 overflow-hidden">
-            <ScrollArea className="h-full" style={{ height: scrollAreaHeight }}>
-              {knownConfig ? (
-                <LogTable logs={logs} isLoading={isLoading} onLogClick={handleLogClick} />
-              ) : (
-                <GenericRowsTable
-                  columns={genericColumns}
-                  rows={genericRows}
-                  isLoading={isLoading}
-                  onRowClick={handleRowClick}
-                />
-              )}
-            </ScrollArea>
-          </CardContent>
-        </Card>
+          </ScrollArea>
+        ) : (
+          <p className="p-6 text-sm text-muted-foreground">
+            {isDiscovering
+              ? "Discovering available log tables…"
+              : "No system.*_log tables found on this server"}
+          </p>
+        )}
       </div>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>

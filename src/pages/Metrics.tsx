@@ -10,6 +10,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import useAppStore from "@/store";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import PageTitle from "@/components/common/PageTitle";
+import { TopBarPortal } from "@/components/common/TopBar";
 
 function MetricsOverview() {
   const location = useLocation();
@@ -99,41 +101,25 @@ function MetricsOverview() {
 
   return (
     <TimeRangeProvider defaultPreset="7d">
-      {/* Fills the space under the top bar; avoid nested h-screen */}
-      <div className="flex-1 w-full overflow-auto">
-        <main className="container mx-auto pb-4">
-          <div className="py-2 flex items-center justify-between gap-4">
-            <h1 className="text-xl font-semibold tracking-tight">Metrics</h1>
-            <MetricsNavTabs />
-          </div>
+      <TopBarPortal>
+        <div className="ml-auto flex items-center gap-2">
+          {needsCluster && <ClusterSelector />}
+          <TimeRangeSelector />
+        </div>
+      </TopBarPortal>
+      <div className="flex h-full w-full min-w-0 flex-col">
+        <PageTitle title="Metrics">
+          <MetricsNavTabs />
+        </PageTitle>
+        <main className="min-h-0 flex-1 overflow-auto p-4">
           {isLocalHostInstance && (
-            <Alert className="my-2" variant="warning">
+            <Alert className="mb-3" variant="warning">
               <AlertTitle className="text-sm">Local Instance Detected</AlertTitle>
               <AlertDescription className="text-xs">
                 Some metrics may not be available on local ClickHouse instances.
               </AlertDescription>
             </Alert>
           )}
-
-          {/* Metric header with time selector */}
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              {React.createElement(currentMetric.icon, {
-                className: "w-5 h-5 text-primary",
-              })}
-              <div>
-                <h2 className="text-lg font-semibold text-foreground">
-                  {currentMetric.title}
-                </h2>
-                <p className="text-xs text-muted-foreground">{currentMetric.description}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {needsCluster && <ClusterSelector />}
-              <TimeRangeSelector />
-            </div>
-          </div>
-
           {clusterReady && (
             <DashboardGrid
               scope={currentMetric.scope}

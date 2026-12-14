@@ -105,11 +105,11 @@ const TimeRangeSelector: React.FC = () => {
   };
 
   return (
-    <div className="flex items-center gap-2 p-2 bg-background border rounded-lg">
+    <div className="flex items-center gap-2">
       {/* Time Range Selector */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="w-64 justify-between">
+          <Button variant="outline" size="sm" className="w-56 justify-between">
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4" />
               <span className="truncate">{formatTimeRange()}</span>
@@ -163,6 +163,7 @@ const TimeRangeSelector: React.FC = () => {
       <Button
         variant="outline"
         size="sm"
+        aria-label="Refresh"
         onClick={refreshData}
         disabled={isRefreshing}
       >
