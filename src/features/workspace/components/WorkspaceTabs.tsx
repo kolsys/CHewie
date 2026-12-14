@@ -108,7 +108,7 @@ function SortableTab({ tab, isActive, onActivate }: SortableTabProps) {
 
             {tab.id !== "home" && (
               <span
-                aria-label="Close tab"
+                aria-hidden="true"
                 className={cn(
                   "-mr-1 cursor-pointer rounded p-0.5 hover:bg-secondary",
                   !isActive && "opacity-0 group-hover:opacity-100"

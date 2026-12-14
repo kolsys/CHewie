@@ -43,6 +43,7 @@ interface MetricItem {
   chartConfig?: any;
   tiles?: number;
   emptyText?: string;
+  requiresTable?: string;
 }
 
 interface Props {
@@ -85,6 +86,17 @@ function UPlotMetricItemComponent({ item }: Props) {
       const interpolatedQuery = interpolateQuery(item.query, timeRange, variables);
       setQueryPreview(interpolatedQuery);
 
+      if (item.requiresTable) {
+        const check = await runQuery(
+          `SELECT count() AS n FROM system.tables WHERE database = 'system' AND name = '${item.requiresTable}'`
+        );
+        if (!check.error && Number(check.data?.[0]?.n) === 0) {
+          setQueryResult({ data: [] });
+          setErrorMessage(item.emptyText ? "" : `system.${item.requiresTable} is not available.`);
+          return;
+        }
+      }
+
       const result = await runQuery(interpolatedQuery);
 
       if (result.error) {
@@ -113,7 +125,7 @@ function UPlotMetricItemComponent({ item }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [item.query, item.emptyText, runQuery, timeRange, variables]);
+  }, [item.query, item.emptyText, item.requiresTable, runQuery, timeRange, variables]);
 
   useEffect(() => {
     fetchData();

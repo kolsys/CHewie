@@ -29,6 +29,8 @@ interface MetricItem {
   tiles?: number;
   // Shown instead of an error when the query returns no rows.
   emptyText?: string;
+  // system.<table> the query reads; when the server lacks it, the item shows emptyText.
+  requiresTable?: string;
 }
 
 type ChartDataConfig = {
@@ -648,6 +650,7 @@ export const metrics: Metrics[] = [
         description: "Keeper (ZooKeeper) node this server is connected to, and the session age.",
         tiles: 2,
         emptyText: "Keeper is not configured.",
+        requiresTable: "zookeeper_connection",
       },
       {
         title: "Topology",

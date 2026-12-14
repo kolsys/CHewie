@@ -75,7 +75,7 @@ export default function ClusterSelector() {
           <SelectItem key={c.cluster} value={c.cluster}>
             {c.cluster}
             <span className="ml-2 text-xs text-muted-foreground">
-              {c.shards} sh · {c.nodes} nodes
+              {c.shards} sh · {c.nodes} {c.nodes === 1 ? "node" : "nodes"}
             </span>
           </SelectItem>
         ))}
