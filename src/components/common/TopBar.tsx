@@ -1,4 +1,12 @@
-import { createContext, ReactNode, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  ReactNode,
+  RefObject,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { Check, ChevronDown, CogIcon } from "lucide-react";
@@ -22,17 +30,46 @@ import { useConnectionSwitch } from "./useConnectionSwitch";
 
 const Logo = withBasePath("logo.svg");
 
+// Until Home measures the Explorer, assume its default 25% panel next to the collapsed sidebar.
+const DEFAULT_SPLIT = "calc(4rem + (100vw - 4rem) / 4)";
+
 interface SlotState {
   slot: HTMLElement | null;
   setSlot: (el: HTMLElement | null) => void;
+  split: number | null;
+  setSplit: (px: number) => void;
 }
 
-const SlotContext = createContext<SlotState>({ slot: null, setSlot: () => {} });
+const SlotContext = createContext<SlotState>({
+  slot: null,
+  setSlot: () => {},
+  split: null,
+  setSplit: () => {},
+});
 
 export function TopBarProvider({ children }: { children: ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  const value = useMemo(() => ({ slot, setSlot }), [slot]);
+  const [split, setSplit] = useState<number | null>(null);
+  const value = useMemo(() => ({ slot, setSlot, split, setSplit }), [slot, split]);
   return <SlotContext.Provider value={value}>{children}</SlotContext.Provider>;
+}
+
+/** Keeps the bar's left zone as wide as `ref`'s right edge (the Explorer), so tabs sit above the editor. */
+export function useTopBarSplit(ref: RefObject<HTMLElement | null>) {
+  const { setSplit } = useContext(SlotContext);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setSplit(Math.round(el.getBoundingClientRect().right));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [ref, setSplit]);
 }
 
 /** Renders page controls (tabs, date pickers, actions) into the top bar. */
@@ -43,7 +80,7 @@ export function TopBarPortal({ children }: { children: ReactNode }) {
 
 export default function TopBar() {
   const { isServerAvailable, savedConnections, activeConnectionId } = useAppStore();
-  const { setSlot } = useContext(SlotContext);
+  const { setSlot, split } = useContext(SlotContext);
   const switchConnection = useConnectionSwitch();
   const navigate = useNavigate();
 
@@ -73,7 +110,10 @@ export default function TopBar() {
 
   return (
     <header className="flex h-12 shrink-0 items-stretch border-b">
-      <div className="flex min-w-0 shrink-0 items-center pl-[17px] pr-3">
+      <div
+        className="flex min-w-0 shrink-0 items-center pl-[17px] pr-3"
+        style={{ minWidth: split ?? DEFAULT_SPLIT }}
+      >
         {hasConnections ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>

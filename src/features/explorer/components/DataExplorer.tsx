@@ -139,18 +139,30 @@ const DatabaseExplorer: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header Section */}
-      <div className="flex-none p-4 border-b">
-        <div className="flex justify-between items-center mb-3">
-          <div className="flex items-center space-x-1">
-            <h2 className="text-lg font-semibold">Explorer</h2>
+      {/* Header: title row lines up with the Metrics/Logs page titles */}
+      <div className="flex-none border-b">
+        <div className="flex h-14 items-center justify-between px-4">
+          <h2 className="text-[15px] font-semibold">Explorer</h2>
+          <div className="flex items-center gap-1">
+            <Button
+              size="icon"
+              variant="outline"
+              aria-label="Refresh databases"
+              onClick={refreshDatabases}
+              className="h-8 w-8"
+              disabled={isLoadingDatabase}
+            >
+              <RefreshCcw
+                className={`h-4 w-4 ${isLoadingDatabase ? "animate-spin" : ""}`}
+              />
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="ghost" className="p-0">
+                <Button size="icon" variant="ghost" aria-label="Explorer actions" className="h-8 w-8">
                   <MoreVertical className="w-4 h-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent>
+              <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => openCreateDatabaseModal()}>
                   <FolderPlus className="w-4 h-4 mr-2" /> Create Database
                 </DropdownMenuItem>
@@ -175,35 +187,24 @@ const DatabaseExplorer: React.FC = () => {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={refreshDatabases}
-            className="flex items-center"
-            disabled={isLoadingDatabase}
-          >
-            <RefreshCcw
-              className={`w-4 h-4 ml-1 ${
-                isLoadingDatabase ? "animate-spin" : ""
-              }`}
-            />
-          </Button>
         </div>
-        <div className="relative mb-2">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
+        <div className="relative px-4 pb-3">
+          <Search className="w-4 h-4 absolute left-7 top-[18px] -translate-y-1/2 text-muted-foreground" />
           <Input
             type="text"
             placeholder="Search your resources"
+            aria-label="Search your resources"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-9 pr-9 py-2 w-full"
+            className="h-9 pl-9 pr-9 w-full"
           />
           {searchTerm && (
             <Button
               size="icon"
               variant="ghost"
+              aria-label="Clear search"
               onClick={() => setSearchTerm("")}
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 h-6 w-6"
+              className="absolute right-6 top-[18px] -translate-y-1/2 h-6 w-6"
             >
               <SearchX className="w-4 h-4" />
             </Button>

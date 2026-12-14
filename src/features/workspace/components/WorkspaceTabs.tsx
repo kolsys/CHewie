@@ -12,7 +12,6 @@ import {
   XSquareIcon,
   Copy,
   Save,
-  PlusCircleIcon,
 } from "lucide-react";
 import {
   DndContext,
@@ -44,6 +43,9 @@ import {
 } from "@/components/ui/context-menu";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { hashHost } from "@/lib/hostHash";
+import { cn } from "@/lib/utils";
+import { TopBarPortal } from "@/components/common/TopBar";
+import { pillClass, pillTrackClass } from "@/components/common/PillTabs";
 
 interface Tab {
   id: string;
@@ -68,14 +70,13 @@ function SortableTab({ tab, isActive, onActivate }: SortableTabProps) {
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    width: tab.type === "home" ? "100px" : "150px",
   };
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-center ${isActive ? "z-10" : "z-0"}`}
+      className={`flex items-stretch ${isActive ? "z-10" : "z-0"}`}
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
       onAuxClick={(e) => {
@@ -87,10 +88,10 @@ function SortableTab({ tab, isActive, onActivate }: SortableTabProps) {
       }}
     >
       <ContextMenu>
-        <ContextMenuTrigger className="flex h-[150px] w-[300px] items-center justify-center rounded-md text-lg">
+        <ContextMenuTrigger asChild>
           <TabsTrigger
             value={tab.id}
-            className={`data-[state=active]:bg-orange-500 h-8 data-[state=active]:text-primary flex items-center rounded-sm w-full`}
+            className={cn(pillClass(isActive), "h-full py-0 data-[state=active]:shadow-none")}
             onClick={onActivate}
           >
             {isActive && isHovering && tab.type !== "home" && (
@@ -99,25 +100,24 @@ function SortableTab({ tab, isActive, onActivate }: SortableTabProps) {
               </div>
             )}
             {tab.type === "home" && (
-              <Home width={16} className="mr-2 min-w-4" />
+              <Home width={16} className="min-w-4" />
             )}
             {tab.type === "sql" && !tab.isSaved && (
-              <Terminal width={16} className="mr-2 min-w-4" />
+              <Terminal width={16} className="min-w-4" />
             )}
             {tab.type === "sql" && tab.isSaved && (
-              <Save width={16} className="mr-2 min-w-4" />
+              <Save width={16} className="min-w-4" />
             )}
             {tab.type === "information" && (
-              <Info width={16} className="mr-2 min-w-4" />
+              <Info width={16} className="min-w-4" />
             )}
 
-            <div className="flex items-center overflow-hidden">
-              <span className="truncate max-w-16 text-xs">{tab.title}</span>
-            </div>
+            <span className="max-w-40 truncate">{tab.title}</span>
 
-            {tab.id !== "home" && (
+            {tab.id !== "home" && (isActive || isHovering) && (
               <span
-                className="ml-auto cursor-pointer"
+                aria-label="Close tab"
+                className="-mr-1 cursor-pointer rounded p-0.5 hover:bg-secondary"
                 onClick={(e) => {
                   e.stopPropagation();
                   removeTab(tab.id);
@@ -272,29 +272,21 @@ function WorkspaceTabs() {
         onValueChange={setActiveTab}
         className="flex flex-col h-full"
       >
-        <div className="flex-shrink-0 flex items-center">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="rounded-none cursor-pointer"
-            onClick={addNewCodeTab}
-          >
-            <PlusCircleIcon className="h-6 w-6" />
-          </Button>
-          <ScrollArea className="flex-grow">
-            <ContextMenu>
-              <ContextMenuTrigger>
-                <DndContext
-                  sensors={sensors}
-                  collisionDetection={closestCenter}
-                  onDragEnd={handleDragEnd}
-                >
-                  <SortableContext
-                    items={sortedTabs.map((tab) => tab.id)}
-                    strategy={horizontalListSortingStrategy}
+        <TopBarPortal>
+          <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
+            <ScrollArea className="min-w-0">
+              <ContextMenu>
+                <ContextMenuTrigger>
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleDragEnd}
                   >
-                    <div className="flex">
-                      <TabsList className="inline-flex h-10 items-center justify-start rounded-none w-full overflow-y-clip">
+                    <SortableContext
+                      items={sortedTabs.map((tab) => tab.id)}
+                      strategy={horizontalListSortingStrategy}
+                    >
+                      <TabsList className={cn(pillTrackClass, "w-max justify-start p-0")}>
                         {sortedTabs.map((tab) => (
                           <SortableTab
                             key={tab.id}
@@ -308,26 +300,35 @@ function WorkspaceTabs() {
                           />
                         ))}
                       </TabsList>
-                    </div>
-                  </SortableContext>
-                </DndContext>
-              </ContextMenuTrigger>
-              <ContextMenuContent>
-                <ContextMenuItem onClick={addNewCodeTab}>
-                  New Tab <Plus className="ml-4 h-4 w-4" />
-                </ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuItem
-                  onClick={closeAllTabs}
-                  className="text-red-600"
-                >
-                  Close All Tabs <XSquareIcon className="ml-4 h-4 w-4" />
-                </ContextMenuItem>
-              </ContextMenuContent>
-            </ContextMenu>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
-        </div>
+                    </SortableContext>
+                  </DndContext>
+                </ContextMenuTrigger>
+                <ContextMenuContent>
+                  <ContextMenuItem onClick={addNewCodeTab}>
+                    New Tab <Plus className="ml-4 h-4 w-4" />
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem
+                    onClick={closeAllTabs}
+                    className="text-red-600"
+                  >
+                    Close All Tabs <XSquareIcon className="ml-4 h-4 w-4" />
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              </ContextMenu>
+              <ScrollBar orientation="horizontal" />
+            </ScrollArea>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="New query tab"
+              className="h-8 w-8 shrink-0 rounded-lg border border-dashed text-muted-foreground"
+              onClick={addNewCodeTab}
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+        </TopBarPortal>
         <div className="flex flex-col flex-1">
           {sortedTabs.map((tab) => (
             <TabsContent
