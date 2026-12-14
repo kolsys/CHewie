@@ -139,6 +139,19 @@ const getAdaptiveTimeGroupExpr = (timeRange: TimeRange): string => {
 };
 
 /**
+ * $__timeGrid(table): bucket grid over the range, starting at the oldest row of `table`
+ * so periods already dropped by the log's TTL aren't drawn as zeros. Reads in sort-key order.
+ */
+const expandTimeGrid = (query: string): string =>
+  query.replace(
+    /\$__timeGrid\(([\w.]+)\)/g,
+    (_, table: string) =>
+      `SELECT toStartOfInterval(toDateTime($__unixEpochFrom + number * $__bucketSec), INTERVAL $__bucketSec SECOND) AS bucket ` +
+      `FROM numbers(toUInt64((($__unixEpochTo - $__unixEpochFrom) / $__bucketSec) + 1)) ` +
+      `WHERE bucket >= (SELECT toStartOfInterval(event_time, INTERVAL $__bucketSec SECOND) FROM ${table} ORDER BY event_date, event_time LIMIT 1)`
+  );
+
+/**
  * Interpolate query string with variables
  */
 export const interpolateQuery = (
@@ -146,7 +159,7 @@ export const interpolateQuery = (
   timeRange: TimeRange,
   customVariables: QueryVariable[] = []
 ): string => {
-  let interpolatedQuery = query;
+  let interpolatedQuery = expandTimeGrid(query);
 
   // Get all variables (built-in + custom)
   const builtInVariables = getBuiltInVariables(timeRange);

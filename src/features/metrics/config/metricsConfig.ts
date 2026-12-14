@@ -130,10 +130,7 @@ export const metrics: Metrics[] = [
         chartType: "line",
         query: `
           SELECT g.bucket, COALESCE(d.query_count, 0) AS query_count
-          FROM (
-            SELECT toStartOfInterval(toDateTime($__unixEpochFrom + number * $__bucketSec), INTERVAL $__bucketSec SECOND) AS bucket
-            FROM numbers(toUInt64((($__unixEpochTo - $__unixEpochFrom) / $__bucketSec) + 1))
-          ) AS g
+          FROM ($__timeGrid(system.query_log)) AS g
           LEFT JOIN (
             SELECT $__timeBucket AS bucket, COUNT(*) AS query_count
             FROM system.query_log
@@ -349,10 +346,7 @@ export const metrics: Metrics[] = [
         title: "Queries Per Minute",
         query: `
           SELECT g.bucket, COALESCE(d.qps, 0) AS qps
-          FROM (
-            SELECT toStartOfInterval(toDateTime($__unixEpochFrom + number * $__bucketSec), INTERVAL $__bucketSec SECOND) AS bucket
-            FROM numbers(toUInt64((($__unixEpochTo - $__unixEpochFrom) / $__bucketSec) + 1))
-          ) AS g
+          FROM ($__timeGrid(system.query_log)) AS g
           LEFT JOIN (
             SELECT $__timeBucket AS bucket, COUNT(*) AS qps
             FROM system.query_log
@@ -429,10 +423,7 @@ export const metrics: Metrics[] = [
         title: "Memory Usage",
         query: `
           SELECT g.bucket, COALESCE(d.memory_usage, 0) AS memory_usage
-          FROM (
-            SELECT toStartOfInterval(toDateTime($__unixEpochFrom + number * $__bucketSec), INTERVAL $__bucketSec SECOND) AS bucket
-            FROM numbers(toUInt64((($__unixEpochTo - $__unixEpochFrom) / $__bucketSec) + 1))
-          ) AS g
+          FROM ($__timeGrid(system.metric_log)) AS g
           LEFT JOIN (
             SELECT $__timeBucket AS bucket, avg(CurrentMetric_MemoryTracking) AS memory_usage
             FROM system.metric_log
@@ -452,10 +443,7 @@ export const metrics: Metrics[] = [
         title: "Threads Usage",
         query: `
         SELECT g.bucket, COALESCE(d.threads_running, 0) AS threads_running
-        FROM (
-          SELECT toStartOfInterval(toDateTime($__unixEpochFrom + number * $__bucketSec), INTERVAL $__bucketSec SECOND) AS bucket
-          FROM numbers(toUInt64((($__unixEpochTo - $__unixEpochFrom) / $__bucketSec) + 1))
-        ) AS g
+        FROM ($__timeGrid(system.metric_log)) AS g
         LEFT JOIN (
           SELECT $__timeBucket AS bucket, avg(ProfileEvent_Query) AS threads_running
           FROM system.metric_log
@@ -474,10 +462,7 @@ export const metrics: Metrics[] = [
         title: "Network Traffic",
         query: `
    SELECT g.bucket, COALESCE(d.bytes_received, 0) AS bytes_received
-   FROM (
-     SELECT toStartOfInterval(toDateTime($__unixEpochFrom + number * $__bucketSec), INTERVAL $__bucketSec SECOND) AS bucket
-     FROM numbers(toUInt64((($__unixEpochTo - $__unixEpochFrom) / $__bucketSec) + 1))
-   ) AS g
+   FROM ($__timeGrid(system.metric_log)) AS g
    LEFT JOIN (
      SELECT $__timeBucket AS bucket, sum(ProfileEvent_NetworkReceiveBytes) AS bytes_received
      FROM system.metric_log
@@ -500,10 +485,7 @@ export const metrics: Metrics[] = [
         title: "Disk Usage",
         query: `
           SELECT g.bucket, COALESCE(d.disk_usage, 0) AS disk_usage
-          FROM (
-            SELECT toStartOfInterval(toDateTime($__unixEpochFrom + number * $__bucketSec), INTERVAL $__bucketSec SECOND) AS bucket
-            FROM numbers(toUInt64((($__unixEpochTo - $__unixEpochFrom) / $__bucketSec) + 1))
-          ) AS g
+          FROM ($__timeGrid(system.metric_log)) AS g
           LEFT JOIN (
             SELECT $__timeBucket AS bucket, avg(ProfileEvent_ReadCompressedBytes) AS disk_usage
             FROM system.metric_log
@@ -522,10 +504,7 @@ export const metrics: Metrics[] = [
         title: "Keep Alive Connections",
         query: `
           SELECT g.bucket, COALESCE(d.active_connections, 0) AS active_connections
-          FROM (
-            SELECT toStartOfInterval(toDateTime($__unixEpochFrom + number * $__bucketSec), INTERVAL $__bucketSec SECOND) AS bucket
-            FROM numbers(toUInt64((($__unixEpochTo - $__unixEpochFrom) / $__bucketSec) + 1))
-          ) AS g
+          FROM ($__timeGrid(system.metric_log)) AS g
           LEFT JOIN (
             SELECT $__timeBucket AS bucket, avg(CurrentMetric_KeeperAliveConnections) AS active_connections
             FROM system.metric_log
@@ -588,10 +567,7 @@ export const metrics: Metrics[] = [
       {
         title: "Network Traffic",
                 query: `SELECT g.bucket, COALESCE(d.send_bytes, 0) AS send_bytes, COALESCE(d.receive_bytes, 0) AS receive_bytes
-                FROM (
-                  SELECT toStartOfInterval(toDateTime($__unixEpochFrom + number * $__bucketSec), INTERVAL $__bucketSec SECOND) AS bucket
-                  FROM numbers(toUInt64((($__unixEpochTo - $__unixEpochFrom) / $__bucketSec) + 1))
-                ) AS g
+                FROM ($__timeGrid(system.metric_log)) AS g
                 LEFT JOIN (
                   SELECT $__timeBucket AS bucket,
                          sum(ProfileEvent_NetworkSendBytes) AS send_bytes,
@@ -615,10 +591,7 @@ export const metrics: Metrics[] = [
       {
         title: "Network Connections HTTP",
                 query: `SELECT g.bucket, COALESCE(d.connections, 0) AS connections
-                FROM (
-                  SELECT toStartOfInterval(toDateTime($__unixEpochFrom + number * $__bucketSec), INTERVAL $__bucketSec SECOND) AS bucket
-                  FROM numbers(toUInt64((($__unixEpochTo - $__unixEpochFrom) / $__bucketSec) + 1))
-                ) AS g
+                FROM ($__timeGrid(system.metric_log)) AS g
                 LEFT JOIN (
                   SELECT $__timeBucket AS bucket,
                          avg(CurrentMetric_HTTPConnection) AS connections
