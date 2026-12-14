@@ -11,7 +11,7 @@ export default function Admin() {
   const [activeSection, setActiveSection] = useState("config");
 
   return (
-    <div className="max-h-screen w-full overflow-y-auto">
+    <div className="h-full w-full overflow-y-auto">
       <div className="container mx-auto p-6">
         <div className="mb-8">
           <h1 className="text-3xl font-medium  mb-2 flex items-center gap-2">

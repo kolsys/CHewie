@@ -15,13 +15,7 @@ const EnvironmentIndicator = () => {
 
   if (!active || !isServerAvailable) return null;
 
-  return (
-    <div
-      className={`fixed top-0 left-0 right-0 h-0.5 z-50 pointer-events-none ${
-        ENV_DOT_CLASS[active.environment]
-      }`}
-    />
-  );
+  return <div className={`h-0.5 shrink-0 ${ENV_DOT_CLASS[active.environment]}`} />;
 };
 
 export default EnvironmentIndicator;

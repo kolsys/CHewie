@@ -12,7 +12,7 @@ const NotFound: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="flex w-full h-screen">
+    <div className="flex w-full h-full">
       <div className="flex items-center m-auto">
         <img src={Logo} alt="logo" className="w-28 h-28" />
         <Separator orientation="vertical" className="p-0.5 h-32 mr-6 ml-4" />

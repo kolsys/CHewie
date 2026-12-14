@@ -19,6 +19,13 @@ export const ENV_BADGE_CLASS: Record<ConnectionEnvironment, string> = {
   prod: "bg-violet-500/15 text-violet-500 border border-violet-500/40",
 };
 
+// Filled badge with white text; shades picked for >= 4.5:1 contrast.
+export const ENV_SOLID_CLASS: Record<ConnectionEnvironment, string> = {
+  dev: "bg-sky-700 text-white",
+  staging: "bg-amber-700 text-white",
+  prod: "bg-violet-600 text-white",
+};
+
 export const ENV_DOT_CLASS: Record<ConnectionEnvironment, string> = {
   dev: "bg-sky-500",
   staging: "bg-amber-500",

@@ -18,8 +18,6 @@ import {
   ShieldCheck,
   CogIcon,
   ScrollText,
-  Database,
-  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -38,19 +36,10 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   ENV_BADGE_CLASS,
   ENV_DOT_CLASS,
   ENV_LABEL,
 } from "@/lib/environments";
-import { reinitializeMonacoClient } from "@/features/workspace/editor/monacoConfig";
 import {
   Table,
   TableBody,
@@ -75,10 +64,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Separator } from "@/components/ui/separator";
-import { withBasePath } from "@/lib/basePath";
 import useAppStore from "@/store";
-
-const Logo = withBasePath("logo.svg");
+import { useConnectionSwitch } from "./useConnectionSwitch";
 
 const commandsSheet = [
   {
@@ -103,6 +90,19 @@ const commandsSheet = [
   },
 ];
 
+const navLinkClass = (active: boolean) =>
+  `relative flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+    active ? "text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+  }`;
+
+// Gradient bar on the sidebar's left edge; the nav's p-2 puts the link 8px in.
+const ActiveMarker = () => (
+  <span
+    aria-hidden="true"
+    className="absolute -left-2 inset-y-0 w-[3px] rounded-r-[3px] bg-linear-to-b from-violet-400 to-orange-400"
+  />
+);
+
 const Sidebar = () => {
   const { theme, setTheme } = useTheme();
   const {
@@ -113,7 +113,6 @@ const Sidebar = () => {
     isAdmin,
     savedConnections,
     activeConnectionId,
-    switchConnection,
   } = useAppStore();
   const location = useLocation();
   const navigate = useNavigate();
@@ -132,17 +131,7 @@ const Sidebar = () => {
     (c) => c.id === activeConnectionId
   );
 
-  const handleSwitchConnection = async (id: string) => {
-    if (id === activeConnectionId) return;
-    const target = savedConnections.find((c) => c.id === id);
-    await switchConnection(id);
-    reinitializeMonacoClient();
-    if (target) {
-      toast.success(
-        `Switched to ${target.name} (${ENV_LABEL[target.environment]})`
-      );
-    }
-  };
+  const handleSwitchConnection = useConnectionSwitch();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -189,111 +178,9 @@ const Sidebar = () => {
   return (
     <div
       ref={sidebarRef}
-      className={`flex flex-col h-screen bg-background border-r transition-all duration-300 ${isExpanded ? "w-64" : "w-16"
+      className={`flex flex-col h-full bg-background border-r transition-all duration-300 ${isExpanded ? "w-64" : "w-16"
         }`}
     >
-      <div className="p-2 ml-2 mt-2 flex items-center justify-between w-full">
-        <Link to="/" className="flex items-center space-x-2">
-          <img src={Logo} alt="Logo" className="h-8 w-8" />
-          {isExpanded && (
-            <span className="font-bold text-lg truncate">CHewie</span>
-          )}
-        </Link>
-        {isExpanded && (
-          <Button
-            variant="link"
-            size="icon"
-            onClick={() => setIsExpanded(false)}
-          >
-            <ChevronLeft className="h-4 w-4 mr-2" />
-          </Button>
-        )}
-      </div>
-
-      {savedConnections.length > 0 && (
-        <div className="p-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              {isExpanded ? (
-                <Button
-                  variant="outline"
-                  className="w-full justify-between px-2"
-                >
-                  <span className="flex items-center min-w-0">
-                    <span
-                      className={`h-2.5 w-2.5 rounded-full shrink-0 ${activeConnection
-                          ? ENV_DOT_CLASS[activeConnection.environment]
-                          : "bg-muted-foreground"
-                        }`}
-                    />
-                    <span className="ml-2 truncate text-sm">
-                      {activeConnection?.name ?? "Connections"}
-                    </span>
-                  </span>
-                  {activeConnection && (
-                    <span
-                      className={`ml-2 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${ENV_BADGE_CLASS[activeConnection.environment]
-                        }`}
-                    >
-                      {ENV_LABEL[activeConnection.environment]}
-                    </span>
-                  )}
-                </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="w-full relative"
-                >
-                  <Database className="h-5 w-5" />
-                  <span
-                    className={`absolute top-0.5 right-0.5 h-2.5 w-2.5 rounded-full ${activeConnection
-                        ? ENV_DOT_CLASS[activeConnection.environment]
-                        : "bg-muted-foreground"
-                      }`}
-                  />
-                </Button>
-              )}
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="right" align="start" className="w-72">
-              <DropdownMenuLabel>Connections</DropdownMenuLabel>
-              {savedConnections.map((conn) => (
-                <DropdownMenuItem
-                  key={conn.id}
-                  onSelect={() => handleSwitchConnection(conn.id)}
-                  className="gap-2"
-                >
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full shrink-0 ${ENV_DOT_CLASS[conn.environment]
-                      }`}
-                  />
-                  <span className="flex flex-col min-w-0 flex-grow">
-                    <span className="truncate text-sm">{conn.name}</span>
-                    <span className="truncate text-xs text-muted-foreground font-mono">
-                      {conn.credential.url}
-                    </span>
-                  </span>
-                  <span
-                    className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${ENV_BADGE_CLASS[conn.environment]
-                      }`}
-                  >
-                    {ENV_LABEL[conn.environment]}
-                  </span>
-                  {conn.id === activeConnectionId && (
-                    <Check className="h-4 w-4 shrink-0" />
-                  )}
-                </DropdownMenuItem>
-              ))}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => navigate("/settings")}>
-                <CogIcon className="h-4 w-4 mr-2" />
-                Manage connections…
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      )}
-
       <ScrollArea className="flex-grow">
         <nav className="space-y-1 p-2">
           {navItems.map((item) => (
@@ -301,11 +188,9 @@ const Sidebar = () => {
               key={item.to}
               to={item.to}
               target={item.isNewWindow ? "_blank" : "_self"}
-              className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${location.pathname === item.to
-                  ? "bg-secondary text-secondary-foreground"
-                  : "hover:bg-secondary/80"
-                }`}
+              className={navLinkClass(location.pathname === item.to)}
             >
+              {location.pathname === item.to && <ActiveMarker />}
               <item.icon className={`h-5 w-5 ${isExpanded ? "mr-2" : ""}`} />
               {isExpanded && <span>{item.label}</span>}
             </Link>
@@ -313,11 +198,9 @@ const Sidebar = () => {
           {isAdmin && (
             <Link
               to="/admin"
-              className={`relative flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${location.pathname === "/admin"
-                  ? "bg-secondary text-secondary-foreground"
-                  : "hover:bg-secondary/80"
-                }`}
+              className={navLinkClass(location.pathname === "/admin")}
             >
+              {location.pathname === "/admin" && <ActiveMarker />}
               <ShieldCheck className={`h-5 w-5 ${isExpanded ? "mr-2" : ""}`} />
               {isExpanded && <span>ClickHouse Admin</span>}
             </Link>
@@ -333,11 +216,9 @@ const Sidebar = () => {
                 key={item.to}
                 to={item.to}
                 target={item.isNewWindow ? "_blank" : "_self"}
-                className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${location.pathname === item.to
-                    ? "bg-secondary text-secondary-foreground"
-                    : "hover:bg-secondary/80"
-                  }`}
+                className={navLinkClass(location.pathname === item.to)}
               >
+                {location.pathname === item.to && <ActiveMarker />}
                 <item.icon className={`h-5 w-5 ${isExpanded ? "mr-2" : ""}`} />
                 {isExpanded && <span>{item.label}</span>}
               </Link>
@@ -463,16 +344,15 @@ const Sidebar = () => {
         </Popover>
       </div>
 
-      {!isExpanded && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="m-2"
-          onClick={() => setIsExpanded(true)}
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      )}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="m-2"
+        aria-label={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
+        onClick={() => setIsExpanded((v) => !v)}
+      >
+        {isExpanded ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+      </Button>
 
       <CommandDialog open={open} onOpenChange={setOpen}>
         <CommandInput placeholder="Type a command or search..." />

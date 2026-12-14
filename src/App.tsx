@@ -7,6 +7,7 @@ import SettingsPage from "@/pages/Settings";
 import { ThemeProvider } from "@/components/common/theme-provider";
 import AppInitializer from "@/components/common/AppInit";
 import EnvironmentIndicator from "@/components/common/EnvironmentIndicator";
+import TopBar, { TopBarProvider } from "@/components/common/TopBar";
 import useAppStore from "@/store";
 import NotFound from "./pages/NotFound";
 import { PrivateRoute } from "@/components/common/privateRoute"; // Import PrivateRoute
@@ -23,46 +24,51 @@ export default function App() {
     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
       <Router basename={getAppBasePath()}>
         <AppInitializer>
-          <EnvironmentIndicator />
-          <div className="flex h-screen">
-            <Sidebar />
-            <Routes key={activeConnectionId ?? "default"}>
-              <Route
-                path="/"
-                element={
-                  <PrivateRoute>
-                    <HomePage />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/metrics"
-                element={
-                  <PrivateRoute>
-                    <MetricsPage />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/logs"
-                element={
-                  <PrivateRoute>
-                    <LogsPage />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/admin"
-                element={
-                  <AdminRoute>
-                    <Admin />
-                  </AdminRoute>
-                }
-              />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </div>
+          <TopBarProvider>
+            <div className="flex h-screen flex-col">
+              <EnvironmentIndicator />
+              <TopBar />
+              <div className="flex min-h-0 flex-1">
+                <Sidebar />
+                <Routes key={activeConnectionId ?? "default"}>
+                  <Route
+                    path="/"
+                    element={
+                      <PrivateRoute>
+                        <HomePage />
+                      </PrivateRoute>
+                    }
+                  />
+                  <Route
+                    path="/metrics"
+                    element={
+                      <PrivateRoute>
+                        <MetricsPage />
+                      </PrivateRoute>
+                    }
+                  />
+                  <Route
+                    path="/logs"
+                    element={
+                      <PrivateRoute>
+                        <LogsPage />
+                      </PrivateRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin"
+                    element={
+                      <AdminRoute>
+                        <Admin />
+                      </AdminRoute>
+                    }
+                  />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </div>
+            </div>
+          </TopBarProvider>
         </AppInitializer>
       </Router>
     </ThemeProvider>

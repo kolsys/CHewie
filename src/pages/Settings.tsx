@@ -415,7 +415,7 @@ export default function SettingsPage() {
 
   return (
     <TooltipProvider>
-      <div className="max-h-screen w-full overflow-y-auto">
+      <div className="h-full w-full overflow-y-auto">
         <div className="max-w-2xl mx-auto py-8">
           <div className="space-y-8">
             {shareLinkConnectionNotFound && (

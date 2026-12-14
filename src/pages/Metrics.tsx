@@ -99,7 +99,7 @@ function MetricsOverview() {
 
   return (
     <TimeRangeProvider defaultPreset="7d">
-      {/* Fit within App's flex h-screen; avoid nested h-screen */}
+      {/* Fills the space under the top bar; avoid nested h-screen */}
       <div className="flex-1 w-full overflow-auto">
         <main className="container mx-auto pb-4">
           <div className="py-2 flex items-center justify-between gap-4">
