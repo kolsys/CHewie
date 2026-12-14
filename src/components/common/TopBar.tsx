@@ -93,7 +93,7 @@ export default function TopBar() {
     <button
       type="button"
       disabled={!hasConnections}
-      className="flex min-w-0 items-center gap-2.5 rounded-md py-1 pr-2 enabled:hover:bg-secondary/60"
+      className="flex min-w-0 max-w-full items-center gap-2.5 rounded-md py-1 pr-2 enabled:hover:bg-secondary/60"
     >
       <img src={Logo} alt="CHewie" className="h-[30px] w-[30px] shrink-0" />
       <span className="truncate text-[15px] font-bold">{active?.name ?? "CHewie"}</span>
@@ -110,9 +110,10 @@ export default function TopBar() {
 
   return (
     <header className="flex h-12 shrink-0 items-stretch border-b">
+      {/* Fixed to the Explorer's width so tabs never shift; a long name is truncated. */}
       <div
-        className="flex min-w-0 shrink-0 items-center pl-[17px] pr-3"
-        style={{ minWidth: split ?? DEFAULT_SPLIT }}
+        className="flex min-w-0 shrink-0 items-center overflow-hidden pl-[17px] pr-3"
+        style={{ width: split ?? DEFAULT_SPLIT }}
       >
         {hasConnections ? (
           <DropdownMenu>
