@@ -215,7 +215,7 @@ const DownloadDialog: React.FC<DownloadDialogProps> = ({
     }
 
     const now = new Date().toISOString().split(".")[0].replace(/[:]/g, "-");
-    const exportFilename = `ch_ui_export_${now}`;
+    const exportFilename = `chewie_export_${now}`;
     const extension = isNativeFormat(format)
       ? NATIVE_FORMAT_EXTENSIONS[format]
       : format;

@@ -2,7 +2,7 @@
 
 This guide outlines the specific ClickHouse permissions required for different features of CHewie, following the principle of least privilege.
 
-> **Important Note:** As mentioned in [Issue #69](https://github.com/caioricciuti/ch-ui/issues/69), CHewie currently requires admin privileges for user management features.
+> **Important Note:** The *ClickHouse Admin* section (user management) is shown only to users holding a grant `WITH GRANT OPTION`. CHewie looks it up in `system.grants` for the current user, so privileges received only through a role are not detected: grant them to the user directly.
 
 ## Basic Usage (Read-Only)
 
