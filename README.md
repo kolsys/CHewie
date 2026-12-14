@@ -10,16 +10,18 @@ A modern, feature-rich web interface for ClickHouse databases. CHewie provides a
 
 - **Multi-Host Connections**: Save multiple ClickHouse connections and switch between them on the fly — no more re-entering credentials when you work with several hosts.
 - **Environment Labels**: Tag each connection as `DEV`, `STAGING` or `PROD` and get a color-coded environment indicator in the UI, so you always know which host you are querying.
+- **Connection Top Bar**: The active connection's name and environment badge stay in view in a top bar on every page, with a one-click connection switcher; query tabs and page controls (time range, refresh, export) live in the same bar.
 - **Custom Connection Parameters**: Pass arbitrary ClickHouse settings per connection as a `key=value` list (e.g. `enable_analyzer=0&max_execution_time=300`) — applied to every query on that connection.
 - **Static Site Generator**: Build CHewie as a set of static files (`npm run build:static`) ready for S3 or any static host — can be served straight from ClickHouse via `http_server_default_response`, no app server required. See [Static Build](#option-3-static-build-for-s3-or-any-static-host--clickhouse).
 - **Current Database Selection**: Double-click a database in the Explorer to make it the default for unqualified table names (`FROM my_table` instead of `FROM db.my_table`) — reflected in the editor and followed by autocomplete.
 - **Native ClickHouse Export Formats**: Export query results in any of ClickHouse's native output formats — CSV, TabSeparated, the JSON family, SQLInsert, Markdown, Avro, Parquet, and more — streamed directly from the server.
-- **Universal Logs Page**: Browse any `system.*_log` table available on the connected server (not just a fixed one), with curated views for the common ones and a generic viewer for the rest.
+- **Universal Logs Page**: Browse any `system.*_log` table available on the connected server (not just a fixed one), with curated views for the common ones and a generic viewer for the rest. Tables with an enum `type`/`level` column get one-click type filters.
 - **Responsive SQL Editor**: Debounced persistence keeps typing smooth even with large queries, with case-insensitive syntax highlighting and a comprehensive ClickHouse keyword list.
 - **`WITH TOTALS` Support**: Totals rows now render as a pinned, bold row at the bottom of the results grid and are included in CSV/JSON/clipboard exports.
 - **Clipboard-Friendly Results Grid**: Select a range of rows and copy — pasting into Google Sheets/Docs (or Excel) now lands in proper columns instead of a single cell, with reliable multi-row text selection on large result sets.
 - **Faster Table Navigation**: Cmd-click (macOS) / Ctrl-click (Windows/Linux) a table in the Explorer to jump straight into a `SELECT *` query tab, skipping the info page.
 - **Charts from Query Results**: Pick result columns with the chart button in their headers — as the time axis, a measure, or a dimension (numeric columns too) — and a **Chart** tab plots them as a line, area or bar chart, one series per dimension value. The chart follows your next query and drops columns it no longer returns.
+- **Cluster Metrics**: A Cluster tab in Metrics shows the selected cluster's topology, per-node status (version, uptime, load, parts), data spread across nodes, pending Distributed sends and lagging replicas.
 - **EXPLAIN Visualization**: `EXPLAIN` results (PLAN, PIPELINE, AST, ANALYZE) render as a collapsible tree in the Results tab instead of a flat list, with a Tree/Table switch; `EXPLAIN SYNTAX` shows as highlighted SQL.
 
 ## Key Features

@@ -31,4 +31,6 @@ This directory documents the base functionality CHewie inherits from the origina
   <img src="public/screenshots/screenshot9.png" width="45%" />
   <img src="public/screenshots/screenshot10.png" width="45%" />
   <img src="public/screenshots/screenshot11.png" width="45%" />
+  <img src="public/screenshots/screenshot12.png" width="45%" />
+  <img src="public/screenshots/screenshot13.png" width="45%" />
 </div>
