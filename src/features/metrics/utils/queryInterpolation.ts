@@ -1,9 +1,15 @@
 import { TimeRange } from '../context/TimeRangeContext';
 
-interface QueryVariable {
+export interface QueryVariable {
   name: string;
   value: string | number | Date;
 }
+
+/** $__cluster as a quoted SQL string, usable in clusterAllReplicas() and WHERE cluster = … */
+export const clusterVariable = (cluster: string): QueryVariable => ({
+  name: '$__cluster',
+  value: `'${cluster.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`,
+});
 
 /**
  * Format date for ClickHouse queries as an explicit UTC-epoch toDateTime() call.
@@ -168,11 +174,11 @@ export const interpolateQuery = (
   // Longer names first, so e.g. $__timeGroupExpr can't be prefix-matched by $__timeGroup.
   allVariables.sort((a, b) => b.name.length - a.name.length);
 
-  // Replace each variable in the query
+  // Replace each variable in the query; a replacer function keeps `$` in values literal.
   allVariables.forEach(variable => {
     const placeholder = variable.name;
     const regex = new RegExp(escapeRegExp(placeholder), 'g');
-    interpolatedQuery = interpolatedQuery.replace(regex, String(variable.value));
+    interpolatedQuery = interpolatedQuery.replace(regex, () => String(variable.value));
   });
 
   return interpolatedQuery;

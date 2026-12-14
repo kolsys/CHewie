@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ import {
 import useAppStore from "@/store";
 import AgTable from "@/components/common/AgTable";
 import { useTimeRange } from "../context/TimeRangeContext";
-import { interpolateQuery, previewQuery } from "../utils/queryInterpolation";
+import { clusterVariable, interpolateQuery, previewQuery } from "../utils/queryInterpolation";
 import UPlotMetricChart from "./UPlotMetricChart";
 // removed inline statistics badges for cleaner UI
 
@@ -41,6 +42,7 @@ interface MetricItem {
   description: string;
   chartConfig?: any;
   tiles?: number;
+  emptyText?: string;
 }
 
 interface Props {
@@ -66,6 +68,8 @@ interface QueryResult {
 function UPlotMetricItemComponent({ item }: Props) {
   const { runQuery } = useAppStore();
   const { timeRange } = useTimeRange();
+  const cluster = useSearchParams()[0].get("cluster");
+  const variables = useMemo(() => (cluster ? [clusterVariable(cluster)] : []), [cluster]);
   const [queryResult, setQueryResult] = useState<QueryResult | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string>("");
@@ -78,7 +82,7 @@ function UPlotMetricItemComponent({ item }: Props) {
       setLoading(true);
 
       // Interpolate query with current time range
-      const interpolatedQuery = interpolateQuery(item.query, timeRange);
+      const interpolatedQuery = interpolateQuery(item.query, timeRange, variables);
       setQueryPreview(interpolatedQuery);
 
       const result = await runQuery(interpolatedQuery);
@@ -100,7 +104,7 @@ function UPlotMetricItemComponent({ item }: Props) {
         setErrorMessage("");
       } else {
         setQueryResult({ data: [] });
-        setErrorMessage("No data returned from the query.");
+        setErrorMessage(item.emptyText ? "" : "No data returned from the query.");
       }
     } catch (err: any) {
       console.error(err);
@@ -109,7 +113,7 @@ function UPlotMetricItemComponent({ item }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [item.query, runQuery, timeRange]);
+  }, [item.query, item.emptyText, runQuery, timeRange, variables]);
 
   useEffect(() => {
     fetchData();
@@ -158,10 +162,10 @@ function UPlotMetricItemComponent({ item }: Props) {
   }, [item.title]);
 
   const handleCopyQuery = useCallback(() => {
-    const preview = previewQuery(item.query, timeRange);
+    const preview = previewQuery(item.query, timeRange, variables);
     navigator.clipboard.writeText(preview.interpolated);
     toast.success("Interpolated query copied to clipboard");
-  }, [item.query, timeRange]);
+  }, [item.query, timeRange, variables]);
 
   if (loading) {
     return (
@@ -195,7 +199,7 @@ function UPlotMetricItemComponent({ item }: Props) {
 
   const renderCardContent = () => {
     if (!queryResult || !queryResult.data || queryResult.data.length === 0) {
-      return <div className="text-muted-foreground font-bold">No data</div>;
+      return <div className="text-muted-foreground font-bold">{item.emptyText ?? "No data"}</div>;
     }
 
     return queryResult.data.map((item: any, index: number) => (
@@ -212,7 +216,7 @@ function UPlotMetricItemComponent({ item }: Props) {
 
   const renderChart = () => {
     if (!queryResult || !queryResult.data || queryResult.data.length === 0) {
-      return <div className="text-muted-foreground font-bold">No data</div>;
+      return <div className="text-muted-foreground font-bold">{item.emptyText ?? "No data"}</div>;
     }
 
     if (!item.chartConfig || !item.chartConfig.indexBy) {
@@ -231,7 +235,7 @@ function UPlotMetricItemComponent({ item }: Props) {
 
   const renderTable = () => {
     if (!queryResult || !queryResult.data || queryResult.data.length === 0) {
-      return <div className="text-muted-foreground font-bold">No data</div>;
+      return <div className="text-muted-foreground font-bold">{item.emptyText ?? "No data"}</div>;
     }
     return <AgTable data={queryResult} height="100%" />;
   };

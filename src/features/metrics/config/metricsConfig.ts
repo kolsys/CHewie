@@ -7,6 +7,7 @@ import {
   NetworkIcon,
   CpuIcon,
   AlertTriangleIcon,
+  Boxes,
 } from "lucide-react";
 import { ReactNode, ComponentType } from "react";
 
@@ -26,6 +27,8 @@ interface MetricItem {
   description: string;
   chartConfig?: CustomChartConfig;
   tiles?: number;
+  // Shown instead of an error when the query returns no rows.
+  emptyText?: string;
 }
 
 type ChartDataConfig = {
@@ -605,6 +608,166 @@ export const metrics: Metrics[] = [
         description: "HTTP connections over the selected time range.",
         chartConfig: createChartConfig("bucket", "connections", "Connections", "#7EB26D"),
         tiles: 2,
+      },
+    ],
+  },
+  {
+    title: "Cluster",
+    scope: "cluster",
+    description: "Topology, nodes and data distribution of the selected cluster.",
+    icon: Boxes,
+    items: [
+      {
+        title: "Cluster Size",
+        query: `
+          SELECT uniqExact(shard_num) AS shards, count() AS nodes
+          FROM system.clusters
+          WHERE cluster = $__cluster`,
+        type: "card",
+        description: "Shards and nodes (shard replicas) described in the cluster config.",
+        tiles: 1,
+      },
+      {
+        title: "Nodes Responding",
+        query: `
+          SELECT toString((SELECT count() FROM clusterAllReplicas($__cluster, system.one))) || ' / ' || toString(count()) AS responding
+          FROM system.clusters
+          WHERE cluster = $__cluster
+          SETTINGS skip_unavailable_shards = 1`,
+        type: "card",
+        description: "Nodes that answered a query, out of the nodes in the cluster config.",
+        tiles: 1,
+      },
+      {
+        title: "Keeper Connection",
+        query: `
+          SELECT concat(host, ':', toString(port)) AS keeper, formatReadableTimeDelta(session_uptime_elapsed_seconds) AS session_uptime
+          FROM system.zookeeper_connection
+          WHERE name = 'default'`,
+        type: "card",
+        description: "Keeper (ZooKeeper) node this server is connected to, and the session age.",
+        tiles: 2,
+        emptyText: "Keeper is not configured.",
+      },
+      {
+        title: "Topology",
+        query: `
+          SELECT
+            multiIf(errors_count > 0, 'errors', slowdowns_count > 0, 'slow', 'ok') AS status,
+            shard_num AS shard, replica_num AS replica, host_name, port, if(is_local, 'yes', '') AS local,
+            errors_count, slowdowns_count, estimated_recovery_time
+          FROM system.clusters
+          WHERE cluster = $__cluster
+          ORDER BY status = 'ok', shard, replica`,
+        type: "table",
+        description: "Shards and replicas from system.clusters, with connection errors seen by this server.",
+        tiles: 4,
+      },
+      {
+        title: "Nodes",
+        query: `
+          SELECT
+            if(uniqExact(n.version) OVER () > 1, 'mixed versions', 'ok') AS status,
+            n.host AS host, n.version AS version, formatReadableTimeDelta(n.uptime) AS uptime,
+            q.running_queries AS running_queries, mg.merges AS merges, p.active_parts AS active_parts,
+            formatReadableSize(p.bytes) AS data_on_disk, formatReadableSize(a.mem_resident) AS memory_resident,
+            formatReadableSize(a.mem_available) AS memory_available, round(a.load1, 2) AS load_avg_1m
+          FROM (SELECT hostName() AS host, version() AS version, uptime() AS uptime FROM clusterAllReplicas($__cluster, system.one)) AS n
+          LEFT JOIN (
+            SELECT hostName() AS host, count() AS running_queries
+            FROM clusterAllReplicas($__cluster, system.processes)
+            WHERE is_initial_query AND query_id != initialQueryID()
+            GROUP BY host
+          ) AS q ON q.host = n.host
+          LEFT JOIN (SELECT hostName() AS host, count() AS merges FROM clusterAllReplicas($__cluster, system.merges) GROUP BY host) AS mg ON mg.host = n.host
+          LEFT JOIN (
+            SELECT hostName() AS host, count() AS active_parts, sum(bytes_on_disk) AS bytes
+            FROM clusterAllReplicas($__cluster, system.parts)
+            WHERE active
+            GROUP BY host
+          ) AS p ON p.host = n.host
+          LEFT JOIN (
+            SELECT hostName() AS host,
+              maxIf(value, metric = 'MemoryResident') AS mem_resident,
+              maxIf(value, metric = 'OSMemoryAvailable') AS mem_available,
+              maxIf(value, metric = 'LoadAverage1') AS load1
+            FROM clusterAllReplicas($__cluster, system.asynchronous_metrics)
+            WHERE metric IN ('MemoryResident', 'OSMemoryAvailable', 'LoadAverage1')
+            GROUP BY host
+          ) AS a ON a.host = n.host
+          ORDER BY host
+          SETTINGS skip_unavailable_shards = 1`,
+        type: "table",
+        description: "Per-node status collected with clusterAllReplicas (needs the REMOTE grant).",
+        tiles: 4,
+      },
+      {
+        title: "Data by Node (MB)",
+        query: `
+          SELECT hostName() AS node, sum(bytes_on_disk) / 1024 / 1024 AS data_mb
+          FROM clusterAllReplicas($__cluster, system.parts)
+          WHERE active
+          GROUP BY node
+          ORDER BY node
+          SETTINGS skip_unavailable_shards = 1`,
+        type: "chart",
+        chartType: "bar",
+        description: "Size of active parts on each node.",
+        chartConfig: {
+          indexBy: "node",
+          data_mb: { label: "Data (MB)", color: "#EAB839", unit: "MB", decimals: 1 },
+        },
+        tiles: 2,
+      },
+      {
+        title: "Largest Tables Across Nodes",
+        query: `
+          SELECT database, table, count() AS nodes, formatReadableSize(sum(b)) AS total,
+            formatReadableSize(min(b)) AS min_node, formatReadableSize(max(b)) AS max_node,
+            round(max(b) / greatest(min(b), 1), 2) AS skew
+          FROM (
+            SELECT hostName() AS host, database, table, sum(bytes_on_disk) AS b
+            FROM clusterAllReplicas($__cluster, system.parts)
+            WHERE active AND lower(database) NOT IN ('system', 'information_schema')
+            GROUP BY host, database, table
+          )
+          GROUP BY database, table
+          ORDER BY sum(b) DESC
+          LIMIT 20
+          SETTINGS skip_unavailable_shards = 1`,
+        type: "table",
+        description: "Largest tables in the cluster; skew is the largest node's share over the smallest one's.",
+        tiles: 2,
+      },
+      {
+        title: "Distributed Send Queue",
+        query: `
+          SELECT hostName() AS host, database, table, data_files, formatReadableSize(data_compressed_bytes) AS pending,
+            error_count, broken_data_files, last_exception
+          FROM clusterAllReplicas($__cluster, system.distribution_queue)
+          WHERE data_files > 0 OR error_count > 0 OR broken_data_files > 0
+          ORDER BY error_count DESC, data_files DESC
+          LIMIT 50
+          SETTINGS skip_unavailable_shards = 1`,
+        type: "table",
+        description: "Inserts into Distributed tables still waiting to be sent to shards.",
+        tiles: 4,
+        emptyText: "Nothing is waiting to be sent.",
+      },
+      {
+        title: "Replication Issues",
+        query: `
+          SELECT hostName() AS host, database, table, is_readonly, is_session_expired, absolute_delay,
+            queue_size, inserts_in_queue, merges_in_queue, last_queue_update_exception
+          FROM clusterAllReplicas($__cluster, system.replicas)
+          WHERE is_readonly OR is_session_expired OR absolute_delay > 0 OR queue_size > 0
+          ORDER BY absolute_delay DESC, queue_size DESC
+          LIMIT 50
+          SETTINGS skip_unavailable_shards = 1`,
+        type: "table",
+        description: "Replicated tables that lag, have a queue, or are read-only.",
+        tiles: 4,
+        emptyText: "No lagging or read-only replicas.",
       },
     ],
   },

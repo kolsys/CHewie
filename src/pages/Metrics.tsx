@@ -4,6 +4,7 @@ import UPlotMetricItemComponent from "@/features/metrics/components/UPlotMetricI
 import DashboardGrid from "@/features/metrics/components/DashboardGrid";
 import MetricsNavTabs from "@/features/metrics/components/MetricsNavTabs";
 import TimeRangeSelector from "@/features/metrics/components/TimeRangeSelector";
+import ClusterSelector from "@/features/metrics/components/ClusterSelector";
 import { TimeRangeProvider } from "@/features/metrics/context/TimeRangeContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -13,7 +14,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 function MetricsOverview() {
   const location = useLocation();
   const navigate = useNavigate();
-  const scope = new URLSearchParams(location.search).get("scope") || "overview";
+  const searchParams = new URLSearchParams(location.search);
+  const scope = searchParams.get("scope") || "overview";
   const { credential, isServerAvailable } = useAppStore();
   const [isLocalHostInstance, setIsLocalHostInstance] = React.useState(false);
 
@@ -76,6 +78,10 @@ function MetricsOverview() {
     );
   }
 
+  // Scopes whose queries use $__cluster wait for ClusterSelector to pick one.
+  const needsCluster = (currentMetric.items || []).some((i) => i.query.includes("$__cluster"));
+  const clusterReady = !needsCluster || searchParams.has("cluster");
+
   const getColSpanClass = (tiles: number) => {
     // Use a 12-column grid for more granular layout
     switch (tiles) {
@@ -122,16 +128,21 @@ function MetricsOverview() {
                 <p className="text-xs text-muted-foreground">{currentMetric.description}</p>
               </div>
             </div>
-            <TimeRangeSelector />
+            <div className="flex items-center gap-2">
+              {needsCluster && <ClusterSelector />}
+              <TimeRangeSelector />
+            </div>
           </div>
 
-          <DashboardGrid
-            scope={currentMetric.scope}
-            items={currentMetric.items || []}
-            renderItem={(it) => (
-              <UPlotMetricItemComponent item={it as any} />
-            )}
-          />
+          {clusterReady && (
+            <DashboardGrid
+              scope={currentMetric.scope}
+              items={currentMetric.items || []}
+              renderItem={(it) => (
+                <UPlotMetricItemComponent item={it as any} />
+              )}
+            />
+          )}
         </main>
       </div>
     </TimeRangeProvider>
