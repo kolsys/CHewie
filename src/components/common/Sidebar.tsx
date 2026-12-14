@@ -78,7 +78,7 @@ import { Separator } from "@/components/ui/separator";
 import { withBasePath } from "@/lib/basePath";
 import useAppStore from "@/store";
 
-const Logo = withBasePath("logo.png");
+const Logo = withBasePath("logo.svg");
 
 const commandsSheet = [
   {

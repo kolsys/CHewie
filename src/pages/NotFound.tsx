@@ -3,7 +3,7 @@ import React from "react";
 import { withBasePath } from "@/lib/basePath";
 import { Separator } from "@/components/ui/separator";
 
-const Logo = withBasePath("logo.png");
+const Logo = withBasePath("logo.svg");
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { SignpostBig } from "lucide-react";

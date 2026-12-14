@@ -17,7 +17,7 @@ function loadBaseLogo(): Promise<HTMLImageElement> {
         resolve(img);
       };
       img.onerror = reject;
-      img.src = withBasePath("logo.png");
+      img.src = withBasePath("logo.svg");
     });
   }
   return baseLogoLoadPromise;
