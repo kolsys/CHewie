@@ -133,6 +133,21 @@ const detectTimestampColumn = (columns: ColumnMeta[]): string | null => {
   return dateTimeColumns[0].name;
 };
 
+// A `type`/`level` Enum column gives generic log tables the same type pills as curated ones.
+const detectTypeColumn = (
+  columns: ColumnMeta[]
+): { name: string; options: string[] } | null => {
+  for (const name of ["type", "level"]) {
+    const col = columns.find((c) => c.name === name && /^Enum(8|16)\(/.test(c.type));
+    if (!col) continue;
+    const options = Array.from(col.type.matchAll(/'((?:[^'\\]|\\.)*)'\s*=/g), (m) =>
+      m[1].replace(/\\(.)/g, "$1")
+    );
+    if (options.length > 0) return { name, options };
+  }
+  return null;
+};
+
 // e.g. "part_log" -> "Part Log"
 const humanizeTableName = (name: string): string =>
   name
@@ -216,6 +231,7 @@ interface GenericRowsTableProps {
   rows: Record<string, any>[];
   isLoading: boolean;
   onRowClick: (row: Record<string, any>) => void;
+  badgeColumn?: string;
 }
 
 // Fallback viewer for any discovered system.*_log table with no curated mapping.
@@ -224,6 +240,7 @@ const GenericRowsTable: React.FC<GenericRowsTableProps> = ({
   rows,
   isLoading,
   onRowClick,
+  badgeColumn,
 }) => {
   if (isLoading) {
     return (
@@ -266,7 +283,11 @@ const GenericRowsTable: React.FC<GenericRowsTableProps> = ({
             >
               {columns.map((col) => (
                 <TableCell key={col} className="font-mono text-xs truncate max-w-[400px]">
-                  {formatCellValue(row[col])}
+                  {col === badgeColumn ? (
+                    <LogTypeBadge type={formatCellValue(row[col])} />
+                  ) : (
+                    formatCellValue(row[col])
+                  )}
                 </TableCell>
               ))}
             </TableRow>
@@ -492,6 +513,10 @@ const LogsPage: React.FC = () => {
     ? detectTimestampColumn(discoveredTable.columns)
     : null;
   const hasTimeFilter = !!knownConfig || !!genericTimestampColumn;
+  const genericTypeColumn = discoveredTable && !knownConfig
+    ? detectTypeColumn(discoveredTable.columns)
+    : null;
+  const typeOptions = knownConfig?.typeOptions ?? genericTypeColumn?.options ?? [];
 
   // Discover available system.*_log tables (plus system.errors) on connect.
   useEffect(() => {
@@ -612,6 +637,11 @@ const LogsPage: React.FC = () => {
       const { fromDate, toDate } = getTimeRangeDates();
       conditions.push(`${tsCol} >= parseDateTimeBestEffort('${fromDate}')`);
       conditions.push(`${tsCol} <= parseDateTimeBestEffort('${toDate}')`);
+    }
+
+    const typeColumn = detectTypeColumn(table.columns);
+    if (typeColumn && logType !== "all") {
+      conditions.push(`${typeColumn.name} = '${escapeSqlLiteral(logType)}'`);
     }
 
     if (searchTerm) {
@@ -772,7 +802,7 @@ const LogsPage: React.FC = () => {
           </SelectContent>
         </Select>
 
-        {knownConfig && knownConfig.typeOptions.length > 0 && (
+        {typeOptions.length > 0 && (
           <PillTabs
             ariaLabel="Log type"
             className="min-w-0"
@@ -780,7 +810,7 @@ const LogsPage: React.FC = () => {
             onChange={setLogType}
             options={[
               { value: "all", label: "All" },
-              ...knownConfig.typeOptions.map((option) => ({
+              ...typeOptions.map((option) => ({
                 value: option,
                 label: (
                   <>
@@ -835,6 +865,7 @@ const LogsPage: React.FC = () => {
                 rows={genericRows}
                 isLoading={isLoading}
                 onRowClick={handleRowClick}
+                badgeColumn={genericTypeColumn?.name}
               />
             )}
           </ScrollArea>
