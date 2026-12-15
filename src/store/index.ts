@@ -15,9 +15,11 @@ import { createClient } from "@clickhouse/client-web";
 import { parseCustomParams } from "@/lib/connectionParams";
 import { parseQueryResponse } from "@/lib/queryResponse";
 import { explainSettingsFor } from "@/features/workspace/explain/explainModel";
-import { OverflowMode } from "@clickhouse/client-common/dist/settings";
 import { toast } from "sonner";
 import { appQueries } from "@/features/workspace/editor/appQueries";
+
+// client-web doesn't export OverflowMode itself.
+type OverflowMode = NonNullable<ClickHouseSettings["result_overflow_mode"]>;
 
 const MAPPED_TABLE_TYPE: Record<string, string> = {"view": "view", "dictionary": "dictionary", "materializedview": "materialized_view"};
 

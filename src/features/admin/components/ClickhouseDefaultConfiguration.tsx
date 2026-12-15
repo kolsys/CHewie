@@ -10,7 +10,7 @@ import {
 import { Database } from "lucide-react";
 import { FormProvider, useForm } from "react-hook-form";
 import InputField from "@/components/common/form/InputField";
-import { ClickHouseSettings } from "@clickhouse/client-common";
+import { ClickHouseSettings } from "@/types/common";
 import { toast } from "sonner";
 
 export default function ClickhouseDefaultConfiguration() {
